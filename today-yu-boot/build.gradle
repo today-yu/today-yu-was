@@ -8,6 +8,7 @@ dependencies {
     implementation project(':today-yu-apis-user')
     implementation project(':today-yu-apis-admin')
     implementation project(':today-yu-apis-common')
+    implementation project(':today-yu-apis-scheduler')
     implementation project(':today-yu-application')
     implementation project(':today-yu-domain')
     implementation project(':today-yu-infrastructure')
