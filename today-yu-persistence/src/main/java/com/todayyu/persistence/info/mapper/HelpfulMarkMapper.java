@@ -19,6 +19,7 @@ public class HelpfulMarkMapper {
         return HelpfulMarkJpaEntity.builder()
                 .infoId(domainEntity.getInfoId().getValue())
                 .memberId(domainEntity.getMemberId().getValue())
+                .createdAt(domainEntity.getCreatedAt())
                 .build();
     }
 
@@ -32,7 +33,8 @@ public class HelpfulMarkMapper {
         return HelpfulMark.withId(
                 new HelpfulMarkId(jpaEntity.getId()),
                 new InfoId(jpaEntity.getInfoId()),
-                new MemberId(jpaEntity.getMemberId())
+                new MemberId(jpaEntity.getMemberId()),
+                jpaEntity.getCreatedAt()
         );
     }
 }
