@@ -1,5 +1,6 @@
 package com.todayyu.apis.common.trace;
 
+import com.todayyu.common.trace.TraceId;
 import jakarta.servlet.FilterChain;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -32,7 +33,7 @@ class TraceIdFilterTest {
     void putTraceIdDuringRequest() throws Exception {
         // given
         AtomicReference<String> traceIdInChain = new AtomicReference<>();
-        FilterChain filterChain = (request, response) -> traceIdInChain.set(MDC.get(TraceIdFilter.TRACE_ID_KEY));
+        FilterChain filterChain = (request, response) -> traceIdInChain.set(MDC.get(TraceId.MDC_KEY));
 
         // when
         filter.doFilter(new MockHttpServletRequest(), new MockHttpServletResponse(), filterChain);
@@ -49,7 +50,7 @@ class TraceIdFilterTest {
         filter.doFilter(new MockHttpServletRequest(), new MockHttpServletResponse(), (request, response) -> { });
 
         // then
-        assertNull(MDC.get(TraceIdFilter.TRACE_ID_KEY));
+        assertNull(MDC.get(TraceId.MDC_KEY));
     }
 
     @Test
@@ -65,7 +66,7 @@ class TraceIdFilterTest {
                 () -> filter.doFilter(new MockHttpServletRequest(), new MockHttpServletResponse(), filterChain));
 
         // then
-        assertNull(MDC.get(TraceIdFilter.TRACE_ID_KEY));
+        assertNull(MDC.get(TraceId.MDC_KEY));
     }
 
     @Test
@@ -73,7 +74,7 @@ class TraceIdFilterTest {
     void generateDifferentTraceIdPerRequest() throws Exception {
         // given
         List<String> traceIds = new ArrayList<>();
-        FilterChain filterChain = (request, response) -> traceIds.add(MDC.get(TraceIdFilter.TRACE_ID_KEY));
+        FilterChain filterChain = (request, response) -> traceIds.add(MDC.get(TraceId.MDC_KEY));
 
         // when
         filter.doFilter(new MockHttpServletRequest(), new MockHttpServletResponse(), filterChain);
