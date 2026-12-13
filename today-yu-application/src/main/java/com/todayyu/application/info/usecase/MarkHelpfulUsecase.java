@@ -13,6 +13,8 @@ import com.todayyu.domain.member.vo.MemberId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+
 @Usecase
 @RequiredArgsConstructor
 public class MarkHelpfulUsecase {
@@ -38,7 +40,7 @@ public class MarkHelpfulUsecase {
         }
         
         if (!readHelpfulMarkPort.existsByInfoIdAndMemberId(infoId, memberId)) {
-            HelpfulMark helpfulMark = HelpfulMark.withoutId(infoId, memberId);
+            HelpfulMark helpfulMark = HelpfulMark.withoutId(infoId, memberId, LocalDateTime.now());
             saveHelpfulMarkPort.save(helpfulMark);
         }
     }
