@@ -18,7 +18,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDateTime;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -48,21 +51,25 @@ class MarkHelpfulUsecaseTest {
     private ArgumentCaptor<HelpfulMark> helpfulMarkCaptor;
 
     @Test
-    @DisplayName("'도움이 되는 정보에요'를 표시하지 않은 정보이면 입력한 정보, 회원으로 '도움이 되는 정보에요'를 저장한다")
+    @DisplayName("'도움이 되는 정보에요'를 표시하지 않은 정보이면 입력한 정보, 회원과 현재 시각으로 '도움이 되는 정보에요'를 저장한다")
     void markHelpful() {
         // given
         given(readInfoPort.existsById(INFO_ID)).willReturn(true);
         given(readHelpfulMarkPort.existsByInfoIdAndMemberId(INFO_ID, MEMBER_ID)).willReturn(false);
+        LocalDateTime before = LocalDateTime.now();
 
         // when
         markHelpfulUsecase.markHelpful(COMMAND);
 
         // then
+        LocalDateTime after = LocalDateTime.now();
         then(saveHelpfulMarkPort).should().save(helpfulMarkCaptor.capture());
         HelpfulMark saved = helpfulMarkCaptor.getValue();
         assertNull(saved.getId());
         assertEquals(INFO_ID, saved.getInfoId());
         assertEquals(MEMBER_ID, saved.getMemberId());
+        assertFalse(saved.getCreatedAt().isBefore(before));
+        assertFalse(saved.getCreatedAt().isAfter(after));
     }
 
     @Test
