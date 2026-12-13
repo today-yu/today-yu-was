@@ -1,5 +1,6 @@
 package com.todayyu.apis.common.trace;
 
+import com.todayyu.common.trace.TraceId;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -11,12 +12,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.UUID;
 
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class TraceIdFilter extends OncePerRequestFilter {
-    public static final String TRACE_ID_KEY = "traceId";
 
     /**
      * Trace Id를 MDC에 저장한 뒤 다음 필터를 호출하는 메서드
@@ -29,23 +28,12 @@ public class TraceIdFilter extends OncePerRequestFilter {
      */
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
-        MDC.put(TRACE_ID_KEY, generateTraceId());
+        MDC.put(TraceId.MDC_KEY, TraceId.generate());
 
         try {
             filterChain.doFilter(request, response);
         } finally {
-            MDC.remove(TRACE_ID_KEY);
+            MDC.remove(TraceId.MDC_KEY);
         }
-    }
-
-    /**
-     * Trace Id를 생성하는 메서드
-     *
-     * <p> UUID 값을 사용하며, 사용 및 식별 편의성을 위하여 하이픈({@code -})은 제거한다.</p>
-     *
-     * @return Trace Id
-     */
-    private String generateTraceId() {
-        return UUID.randomUUID().toString().replace("-", "");
     }
 }
