@@ -16,6 +16,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -32,6 +33,7 @@ class JpaHelpfulMarkAdapterTest {
     private static final Long HELPFUL_MARK_ID = 100L;
     private static final Long INFO_ID = 1L;
     private static final Long MEMBER_ID = 2L;
+    private static final LocalDateTime CREATED_AT = LocalDateTime.of(2026, 12, 13, 10, 0);
 
     @Mock
     private HelpfulMarkJpaRepository helpfulMarkRepository;
@@ -141,11 +143,11 @@ class JpaHelpfulMarkAdapterTest {
     @DisplayName("'도움이 되는 정보에요'를 JPA 엔티티로 변환해 저장하고, ID가 부여된 '도움이 되는 정보에요'를 반환한다")
     void save() {
         // given
-        HelpfulMark newHelpfulMark = HelpfulMark.withoutId(new InfoId(INFO_ID), new MemberId(MEMBER_ID));
+        HelpfulMark newHelpfulMark = HelpfulMark.withoutId(new InfoId(INFO_ID), new MemberId(MEMBER_ID), CREATED_AT);
         HelpfulMarkJpaEntity newJpaEntity = jpaEntity(null);
         HelpfulMarkJpaEntity savedJpaEntity = jpaEntity(HELPFUL_MARK_ID);
         HelpfulMark savedHelpfulMark = HelpfulMark.withId(
-                new HelpfulMarkId(HELPFUL_MARK_ID), new InfoId(INFO_ID), new MemberId(MEMBER_ID));
+                new HelpfulMarkId(HELPFUL_MARK_ID), new InfoId(INFO_ID), new MemberId(MEMBER_ID), CREATED_AT);
 
         given(helpfulMarkMapper.toJpaEntity(newHelpfulMark)).willReturn(newJpaEntity);
         given(helpfulMarkRepository.save(newJpaEntity)).willReturn(savedJpaEntity);
@@ -185,6 +187,7 @@ class JpaHelpfulMarkAdapterTest {
         HelpfulMarkJpaEntity jpaEntity = HelpfulMarkJpaEntity.builder()
                 .infoId(INFO_ID)
                 .memberId(MEMBER_ID)
+                .createdAt(CREATED_AT)
                 .build();
         ReflectionTestUtils.setField(jpaEntity, "id", helpfulMarkId);
         return jpaEntity;
