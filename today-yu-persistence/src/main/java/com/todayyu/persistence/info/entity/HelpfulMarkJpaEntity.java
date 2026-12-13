@@ -11,6 +11,8 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDateTime;
+
 @Getter
 @Entity
 @Table(name = "helpful_mark")
@@ -26,9 +28,13 @@ public class HelpfulMarkJpaEntity {
     @Column(name = "member_id", nullable = false)
     private Long memberId;
     
+    @Column(name = "created_at", nullable = false)
+    private LocalDateTime createdAt;
+    
     @Builder
-    public HelpfulMarkJpaEntity(Long infoId, Long memberId) {
+    public HelpfulMarkJpaEntity(Long infoId, Long memberId, LocalDateTime createdAt) {
         this.infoId = infoId;
         this.memberId = memberId;
+        this.createdAt = createdAt;
     }
 }
