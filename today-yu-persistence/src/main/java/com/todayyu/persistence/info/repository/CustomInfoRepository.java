@@ -15,4 +15,6 @@ public interface CustomInfoRepository {
             Long cursorId,
             int limit
     );
+    
+    List<Long> findIdsOrderByHelpfulMarkCount(LocalDateTime from, LocalDateTime to, int limit);
 }
