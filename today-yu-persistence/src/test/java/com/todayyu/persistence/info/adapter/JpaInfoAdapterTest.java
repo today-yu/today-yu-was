@@ -110,6 +110,36 @@ class JpaInfoAdapterTest {
         then(infoRepository).should().findByCursor(null, InfoSortType.OLDEST, null, null, 3);
     }
 
+    @Test
+    @DisplayName("기간 내 '도움이 되는 정보에요' 수 순으로 조회한 정보 ID를 순서대로 정보 ID 객체로 변환해 반환한다")
+    void readIdsOrderByHelpfulMarkCount() {
+        // given
+        LocalDateTime from = LocalDateTime.of(2026, 12, 7, 0, 0);
+        LocalDateTime to = LocalDateTime.of(2026, 12, 14, 0, 0);
+        given(infoRepository.findIdsOrderByHelpfulMarkCount(from, to, 4)).willReturn(List.of(3L, 1L, 2L));
+
+        // when
+        List<InfoId> result = infoAdapter.readIdsOrderByHelpfulMarkCount(from, to, 4);
+
+        // then
+        assertEquals(List.of(new InfoId(3L), new InfoId(1L), new InfoId(2L)), result);
+    }
+
+    @Test
+    @DisplayName("조회된 정보가 없으면 빈 목록을 반환한다")
+    void readIdsOrderByHelpfulMarkCountWithoutInfo() {
+        // given
+        LocalDateTime from = LocalDateTime.of(2026, 12, 7, 0, 0);
+        LocalDateTime to = LocalDateTime.of(2026, 12, 14, 0, 0);
+        given(infoRepository.findIdsOrderByHelpfulMarkCount(from, to, 4)).willReturn(List.of());
+
+        // when
+        List<InfoId> result = infoAdapter.readIdsOrderByHelpfulMarkCount(from, to, 4);
+
+        // then
+        assertTrue(result.isEmpty());
+    }
+
     private InfoJpaEntity infoJpaEntity() {
         InfoJpaEntity jpaEntity = InfoJpaEntity.builder()
                 .category(InfoCategory.ACADEMIC)
