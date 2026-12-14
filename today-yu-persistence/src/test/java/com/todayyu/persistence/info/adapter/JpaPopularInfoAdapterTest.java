@@ -1,9 +1,13 @@
 package com.todayyu.persistence.info.adapter;
 
+import com.todayyu.application.info.port.dto.InfoSummaryView;
 import com.todayyu.domain.info.entity.PopularInfo;
+import com.todayyu.domain.info.vo.InfoCategory;
 import com.todayyu.domain.info.vo.InfoId;
+import com.todayyu.domain.info.vo.InfoTitle;
 import com.todayyu.domain.info.vo.PopularInfoId;
 import com.todayyu.domain.info.vo.PopularInfoRanking;
+import com.todayyu.persistence.info.dto.InfoSummaryViewProjection;
 import com.todayyu.persistence.info.entity.PopularInfoJpaEntity;
 import com.todayyu.persistence.info.mapper.PopularInfoMapper;
 import com.todayyu.persistence.info.repository.PopularInfoJpaRepository;
@@ -19,6 +23,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
@@ -76,6 +81,41 @@ class JpaPopularInfoAdapterTest {
         // then
         then(popularInfoRepository).should().deleteAllInBatch();
         then(popularInfoMapper).shouldHaveNoInteractions();
+    }
+
+    @Test
+    @DisplayName("저장된 인기 정보의 정보 요약 Projection을 조회 순서(순위 순)대로 정보 요약으로 변환해 반환한다")
+    void readInfoSummariesOrderByRanking() {
+        // given
+        LocalDateTime firstUpdatedAt = LocalDateTime.of(2026, 12, 10, 9, 0);
+        LocalDateTime secondUpdatedAt = LocalDateTime.of(2026, 12, 12, 9, 0);
+        given(popularInfoRepository.findInfoSummariesOrderByRanking()).willReturn(List.of(
+                new InfoSummaryViewProjection(10L, InfoCategory.ACADEMIC, "수강신청 일정", firstUpdatedAt),
+                new InfoSummaryViewProjection(20L, InfoCategory.SCHOLARSHIP, "장학금 신청 안내", secondUpdatedAt)
+        ));
+
+        // when
+        List<InfoSummaryView> result = popularInfoAdapter.readInfoSummariesOrderByRanking();
+
+        // then
+        List<InfoSummaryView> expected = List.of(
+                new InfoSummaryView(new InfoId(10L), InfoCategory.ACADEMIC, new InfoTitle("수강신청 일정"), firstUpdatedAt),
+                new InfoSummaryView(new InfoId(20L), InfoCategory.SCHOLARSHIP, new InfoTitle("장학금 신청 안내"), secondUpdatedAt)
+        );
+        assertEquals(expected, result);
+    }
+
+    @Test
+    @DisplayName("저장된 인기 정보가 없으면 빈 목록을 반환한다")
+    void readInfoSummariesOrderByRankingWithEmptyResult() {
+        // given
+        given(popularInfoRepository.findInfoSummariesOrderByRanking()).willReturn(List.of());
+
+        // when
+        List<InfoSummaryView> result = popularInfoAdapter.readInfoSummariesOrderByRanking();
+
+        // then
+        assertTrue(result.isEmpty());
     }
 
     private PopularInfoJpaEntity jpaEntity(Long popularInfoId, Integer ranking, Long infoId) {
