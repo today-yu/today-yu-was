@@ -10,12 +10,14 @@ import com.todayyu.apis.user.info.dto.response.InfoSummaryResponse;
 import com.todayyu.application.common.dto.CursorResult;
 import com.todayyu.application.info.dto.query.GetInfoDetailQuery;
 import com.todayyu.application.info.dto.query.GetPopularInfosQuery;
+import com.todayyu.application.info.dto.query.GetTodayInfosQuery;
 import com.todayyu.application.info.dto.InfoCursor;
 import com.todayyu.application.info.dto.result.InfoDetailResult;
 import com.todayyu.application.info.dto.result.InfoSummaryResult;
 import com.todayyu.application.info.usecase.GetInfoDetailUsecase;
 import com.todayyu.application.info.usecase.GetInfosUsecase;
 import com.todayyu.application.info.usecase.GetPopularInfosUsecase;
+import com.todayyu.application.info.usecase.GetTodayInfosUsecase;
 import com.todayyu.domain.info.vo.InfoId;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +37,7 @@ public class InfoController {
     private final GetInfosUsecase getInfosUsecase;
     private final GetInfoDetailUsecase getInfoDetailUsecase;
     private final GetPopularInfosUsecase getPopularInfosUsecase;
+    private final GetTodayInfosUsecase getTodayInfosUsecase;
     
     @GetMapping
     public ResponseEntity<?> getInfos(
@@ -63,6 +66,20 @@ public class InfoController {
         
         return ResponseEntity.ok(
                 SuccessResponse.from("최근 인기 정보 조회에 성공하였습니다.", response)
+        );
+    }
+    
+    @GetMapping("/today")
+    public ResponseEntity<?> getTodayInfos(
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        GetTodayInfosQuery query = new GetTodayInfosQuery(userDetails.getMemberId());
+        List<InfoSummaryResponse> response = getTodayInfosUsecase.getTodayInfos(query).stream()
+                .map(InfoSummaryResponse::from)
+                .toList();
+        
+        return ResponseEntity.ok(
+                SuccessResponse.from("오늘의 정보 조회에 성공하였습니다.", response)
         );
     }
     

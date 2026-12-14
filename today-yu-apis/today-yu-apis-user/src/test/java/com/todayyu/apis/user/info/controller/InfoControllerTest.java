@@ -8,6 +8,7 @@ import com.todayyu.application.info.dto.result.ContributionType;
 import com.todayyu.application.info.dto.query.GetInfoDetailQuery;
 import com.todayyu.application.info.dto.query.GetInfosQuery;
 import com.todayyu.application.info.dto.query.GetPopularInfosQuery;
+import com.todayyu.application.info.dto.query.GetTodayInfosQuery;
 import com.todayyu.application.info.dto.InfoCursor;
 import com.todayyu.application.info.dto.result.InfoDetailResult;
 import com.todayyu.application.info.dto.InfoSortType;
@@ -16,6 +17,7 @@ import com.todayyu.application.info.error.BusinessInfoErrorType;
 import com.todayyu.application.info.usecase.GetInfoDetailUsecase;
 import com.todayyu.application.info.usecase.GetInfosUsecase;
 import com.todayyu.application.info.usecase.GetPopularInfosUsecase;
+import com.todayyu.application.info.usecase.GetTodayInfosUsecase;
 import com.todayyu.common.error.CommonErrorType;
 import com.todayyu.common.exception.CustomException;
 import com.todayyu.domain.info.vo.InfoCategory;
@@ -63,6 +65,7 @@ class InfoControllerTest {
     private static final String INFOS_URL = "/api/v1/infos";
     private static final String INFO_DETAIL_URL = "/api/v1/infos/{infoId}";
     private static final String POPULAR_INFOS_URL = "/api/v1/infos/popular";
+    private static final String TODAY_INFOS_URL = "/api/v1/infos/today";
     private static final Long INFO_ID = 1L;
     private static final Long MEMBER_ID = 2L;
     private static final Long CONTRIBUTOR_ID = 3L;
@@ -89,6 +92,9 @@ class InfoControllerTest {
     @Mock
     private GetPopularInfosUsecase getPopularInfosUsecase;
 
+    @Mock
+    private GetTodayInfosUsecase getTodayInfosUsecase;
+
     @InjectMocks
     private InfoController infoController;
 
@@ -100,6 +106,9 @@ class InfoControllerTest {
 
     @Captor
     private ArgumentCaptor<GetPopularInfosQuery> getPopularInfosQueryCaptor;
+
+    @Captor
+    private ArgumentCaptor<GetTodayInfosQuery> getTodayInfosQueryCaptor;
 
     private MockMvc mockMvc;
 
@@ -372,6 +381,48 @@ class InfoControllerTest {
 
         // when & then
         mockMvc.perform(get(POPULAR_INFOS_URL))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(0));
+    }
+
+    @Test
+    @DisplayName("오늘의 정보 조회 요청 시 회원 ID로 조회를 요청하고, 오늘의 정보 목록(스크랩 여부 포함)을 순서대로 원시값으로 변환해 반환한다")
+    void getTodayInfos() throws Exception {
+        // given
+        given(getTodayInfosUsecase.getTodayInfos(any())).willReturn(List.of(
+                infoSummaryResult(FIRST_INFO_ID, "수강신청 일정", 10L, FIRST_UPDATED_AT, true),
+                infoSummaryResult(SECOND_INFO_ID, "장학금 신청 안내", 0L, SECOND_UPDATED_AT, false)
+        ));
+
+        // when
+        mockMvc.perform(get(TODAY_INFOS_URL))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("오늘의 정보 조회에 성공하였습니다."))
+                .andExpect(jsonPath("$.data.length()").value(2))
+                .andExpect(jsonPath("$.data[0].infoId").value(FIRST_INFO_ID))
+                .andExpect(jsonPath("$.data[0].category").value(InfoCategory.ACADEMIC.name()))
+                .andExpect(jsonPath("$.data[0].title").value("수강신청 일정"))
+                .andExpect(jsonPath("$.data[0].helpfulMarkCount").value(10))
+                .andExpect(jsonPath("$.data[0].updatedAt").value(FIRST_UPDATED_AT.toString()))
+                .andExpect(jsonPath("$.data[0].scrapped").value(true))
+                .andExpect(jsonPath("$.data[1].infoId").value(SECOND_INFO_ID))
+                .andExpect(jsonPath("$.data[1].helpfulMarkCount").value(0))
+                .andExpect(jsonPath("$.data[1].scrapped").value(false));
+
+        // then
+        then(getTodayInfosUsecase).should().getTodayInfos(getTodayInfosQueryCaptor.capture());
+        assertEquals(new MemberId(MEMBER_ID), getTodayInfosQueryCaptor.getValue().memberId());
+        then(getInfoDetailUsecase).should(never()).getInfoDetail(any());
+    }
+
+    @Test
+    @DisplayName("오늘의 정보가 없으면 빈 목록으로 응답한다")
+    void getTodayInfosWithEmptyResult() throws Exception {
+        // given
+        given(getTodayInfosUsecase.getTodayInfos(any())).willReturn(List.of());
+
+        // when & then
+        mockMvc.perform(get(TODAY_INFOS_URL))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.length()").value(0));
     }
