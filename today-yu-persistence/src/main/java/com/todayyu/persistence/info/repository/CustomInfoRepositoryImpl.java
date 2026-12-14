@@ -7,6 +7,7 @@ import com.querydsl.jpa.impl.JPAQueryFactory;
 import com.todayyu.application.info.dto.InfoSortType;
 import com.todayyu.domain.info.vo.InfoCategory;
 import com.todayyu.persistence.info.dto.InfoSummaryViewProjection;
+import com.todayyu.persistence.info.entity.QHelpfulMarkJpaEntity;
 import com.todayyu.persistence.info.entity.QInfoJpaEntity;
 import lombok.RequiredArgsConstructor;
 
@@ -18,6 +19,7 @@ public class CustomInfoRepositoryImpl implements CustomInfoRepository {
     private final JPAQueryFactory jpaQueryFactory;
     
     private final QInfoJpaEntity info = QInfoJpaEntity.infoJpaEntity;
+    private final QHelpfulMarkJpaEntity helpfulMark = QHelpfulMarkJpaEntity.helpfulMarkJpaEntity;
     
     /**
      * 카테고리({@link InfoCategory})와 정렬 기준({@link InfoSortType})에 따라 커서 이후의 정보 목록을 조회하는 메서드
@@ -60,6 +62,43 @@ public class CustomInfoRepositoryImpl implements CustomInfoRepository {
                         afterCursor(sortType, cursorUpdatedAt, cursorId)
                 )
                 .orderBy(orderBy(sortType))
+                .limit(limit)
+                .fetch();
+    }
+    
+    /**
+     * 기간 내 '도움이 되는 정보에요' 수가 많은 순으로 정보 ID 목록을 조회하는 메서드
+     *
+     * <p> 기간 내 '도움이 되는 정보에요'가 없는 정보도 0건으로 포함하기 위해 {@code helpful_mark}를 LEFT JOIN하고,
+     *     기간 조건은 WHERE가 아닌 JOIN 조건에 둔다. 따라서 기간 내 반응이 있는 정보가 {@code limit}보다 적으면,
+     *     나머지는 최근 갱신된 정보로 채워진다. </p>
+     *
+     * <p> 반응이 없는 정보는 JOIN된 '도움이 되는 정보에요' ID가 {@code null}이므로, {@code count(*)}가 아닌
+     *     {@code count(helpfulMark.id)}로 집계해야 0건으로 계산된다. </p>
+     *
+     * <ul>
+     *     <li> 정렬: 기간 내 '도움이 되는 정보에요' 수 내림차순, 수정 일시 내림차순, ID 내림차순 </li>
+     *     <li> 기간: {@code [from, to)} </li>
+     * </ul>
+     *
+     * @param from  집계 시작 시각 (포함)
+     * @param to    집계 종료 시각 (미포함)
+     * @param limit 최대 조회 개수
+     * @return 정렬된 정보 ID 목록
+     */
+    @Override
+    public List<Long> findIdsOrderByHelpfulMarkCount(LocalDateTime from, LocalDateTime to, int limit) {
+        return jpaQueryFactory
+                .select(info.id)
+                .from(info)
+                .leftJoin(helpfulMark)
+                .on(
+                        helpfulMark.infoId.eq(info.id),
+                        helpfulMark.createdAt.goe(from),
+                        helpfulMark.createdAt.lt(to)
+                )
+                .groupBy(info.id)
+                .orderBy(helpfulMark.id.count().desc(), info.updatedAt.desc(), info.id.desc())
                 .limit(limit)
                 .fetch();
     }

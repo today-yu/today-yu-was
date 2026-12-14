@@ -74,4 +74,21 @@ public class JpaInfoAdapter implements ReadInfoPort {
     public boolean existsById(InfoId id) {
         return infoRepository.existsById(id.getValue());
     }
+    
+    /**
+     * 기간({@code [from, to)}) 내 '도움이 되는 정보에요' 수가 많은 순으로 정보 ID({@link InfoId}) 목록을 조회하는 메서드
+     *
+     * <p> 수가 같으면 최근 갱신된 정보가 먼저 오며, 기간 내 반응이 있는 정보가 {@code limit}보다 적으면 나머지는 최근 갱신된 정보로 채운다. </p>
+     *
+     * @param from  집계 시작 시각 (포함)
+     * @param to    집계 종료 시각 (미포함)
+     * @param limit 최대 조회 개수
+     * @return 정렬된 정보 ID 객체 목록
+     */
+    @Override
+    public List<InfoId> readIdsOrderByHelpfulMarkCount(LocalDateTime from, LocalDateTime to, int limit) {
+        return infoRepository.findIdsOrderByHelpfulMarkCount(from, to, limit).stream()
+                .map(InfoId::new)
+                .toList();
+    }
 }
