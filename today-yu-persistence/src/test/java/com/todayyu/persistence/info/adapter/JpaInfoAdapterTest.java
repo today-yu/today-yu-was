@@ -20,6 +20,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -135,6 +136,62 @@ class JpaInfoAdapterTest {
 
         // when
         List<InfoId> result = infoAdapter.readIdsOrderByHelpfulMarkCount(from, to, 4);
+
+        // then
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    @DisplayName("가장 오래전에 선정된 카테고리가 조회되면 그대로 반환한다")
+    void readLeastRecentlySelectedCategory() {
+        // given
+        LocalDate targetDate = LocalDate.of(2026, 12, 16);
+        given(infoRepository.findLeastRecentlySelectedCategory(targetDate)).willReturn(Optional.of(InfoCategory.CAREER));
+
+        // when
+        Optional<InfoCategory> result = infoAdapter.readLeastRecentlySelectedCategory(targetDate);
+
+        // then
+        assertEquals(Optional.of(InfoCategory.CAREER), result);
+    }
+
+    @Test
+    @DisplayName("선정할 카테고리가 없으면 빈 값을 반환한다")
+    void readLeastRecentlySelectedCategoryWithoutCategory() {
+        // given
+        LocalDate targetDate = LocalDate.of(2026, 12, 16);
+        given(infoRepository.findLeastRecentlySelectedCategory(targetDate)).willReturn(Optional.empty());
+
+        // when
+        Optional<InfoCategory> result = infoAdapter.readLeastRecentlySelectedCategory(targetDate);
+
+        // then
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    @DisplayName("카테고리 안에서 가장 오래전에 선정된 정보 ID가 조회되면 정보 ID 객체로 변환해 반환한다")
+    void readLeastRecentlySelectedId() {
+        // given
+        LocalDate targetDate = LocalDate.of(2026, 12, 16);
+        given(infoRepository.findLeastRecentlySelectedId(InfoCategory.CAREER, targetDate)).willReturn(Optional.of(7L));
+
+        // when
+        Optional<InfoId> result = infoAdapter.readLeastRecentlySelectedId(InfoCategory.CAREER, targetDate);
+
+        // then
+        assertEquals(Optional.of(new InfoId(7L)), result);
+    }
+
+    @Test
+    @DisplayName("카테고리 안에 선정할 정보가 없으면 빈 값을 반환한다")
+    void readLeastRecentlySelectedIdWithoutInfo() {
+        // given
+        LocalDate targetDate = LocalDate.of(2026, 12, 16);
+        given(infoRepository.findLeastRecentlySelectedId(InfoCategory.CAREER, targetDate)).willReturn(Optional.empty());
+
+        // when
+        Optional<InfoId> result = infoAdapter.readLeastRecentlySelectedId(InfoCategory.CAREER, targetDate);
 
         // then
         assertTrue(result.isEmpty());
