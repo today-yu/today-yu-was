@@ -1,10 +1,14 @@
 package com.todayyu.persistence.info.adapter;
 
 import com.todayyu.application.info.port.dto.InfoSummaryView;
+import com.todayyu.domain.info.entity.TodayInfo;
 import com.todayyu.domain.info.vo.InfoCategory;
 import com.todayyu.domain.info.vo.InfoId;
 import com.todayyu.domain.info.vo.InfoTitle;
+import com.todayyu.domain.info.vo.TodayInfoSource;
 import com.todayyu.persistence.info.dto.InfoSummaryViewProjection;
+import com.todayyu.persistence.info.entity.TodayInfoJpaEntity;
+import com.todayyu.persistence.info.mapper.TodayInfoMapper;
 import com.todayyu.persistence.info.repository.TodayInfoJpaRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,7 +24,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
 
 @ExtendWith(MockitoExtension.class)
 class JpaTodayInfoAdapterTest {
@@ -28,6 +34,9 @@ class JpaTodayInfoAdapterTest {
 
     @Mock
     private TodayInfoJpaRepository todayInfoRepository;
+
+    @Mock
+    private TodayInfoMapper todayInfoMapper;
 
     @InjectMocks
     private JpaTodayInfoAdapter todayInfoAdapter;
@@ -91,5 +100,25 @@ class JpaTodayInfoAdapterTest {
 
         // then
         assertFalse(result);
+    }
+
+    @Test
+    @DisplayName("오늘의 정보를 JPA 엔티티로 변환해 저장한다")
+    void save() {
+        // given
+        // 신규 오늘의 정보는 ID가 없어 equals로 구분되지 않으므로, 매퍼 스텁은 참조(same)로 구분한다.
+        TodayInfo todayInfo = TodayInfo.withoutId(DISPLAY_DATE, new InfoId(10L), TodayInfoSource.AUTO);
+        TodayInfoJpaEntity jpaEntity = TodayInfoJpaEntity.builder()
+                .displayDate(DISPLAY_DATE)
+                .infoId(10L)
+                .source(TodayInfoSource.AUTO)
+                .build();
+        given(todayInfoMapper.toJpaEntity(same(todayInfo))).willReturn(jpaEntity);
+
+        // when
+        todayInfoAdapter.save(todayInfo);
+
+        // then
+        then(todayInfoRepository).should().save(same(jpaEntity));
     }
 }
