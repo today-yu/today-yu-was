@@ -3,16 +3,21 @@ package com.todayyu.persistence.info.repository;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.BooleanExpression;
+import com.querydsl.core.types.dsl.Expressions;
+import com.querydsl.core.types.dsl.NumberExpression;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import com.todayyu.application.info.dto.InfoSortType;
 import com.todayyu.domain.info.vo.InfoCategory;
 import com.todayyu.persistence.info.dto.InfoSummaryViewProjection;
 import com.todayyu.persistence.info.entity.QHelpfulMarkJpaEntity;
 import com.todayyu.persistence.info.entity.QInfoJpaEntity;
+import com.todayyu.persistence.info.entity.QTodayInfoJpaEntity;
 import lombok.RequiredArgsConstructor;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @RequiredArgsConstructor
 public class CustomInfoRepositoryImpl implements CustomInfoRepository {
@@ -20,6 +25,12 @@ public class CustomInfoRepositoryImpl implements CustomInfoRepository {
     
     private final QInfoJpaEntity info = QInfoJpaEntity.infoJpaEntity;
     private final QHelpfulMarkJpaEntity helpfulMark = QHelpfulMarkJpaEntity.helpfulMarkJpaEntity;
+    private final QTodayInfoJpaEntity todayInfo = QTodayInfoJpaEntity.todayInfoJpaEntity;
+    
+    /**
+     * 무작위 정렬에 사용하는 난수 표현식 (MySQL {@code RAND()})
+     */
+    private static final NumberExpression<Double> RANDOM = Expressions.numberTemplate(Double.class, "function('rand')");
     
     /**
      * 카테고리({@link InfoCategory})와 정렬 기준({@link InfoSortType})에 따라 커서 이후의 정보 목록을 조회하는 메서드
@@ -101,6 +112,73 @@ public class CustomInfoRepositoryImpl implements CustomInfoRepository {
                 .orderBy(helpfulMark.id.count().desc(), info.updatedAt.desc(), info.id.desc())
                 .limit(limit)
                 .fetch();
+    }
+    
+    /**
+     * 오늘의 정보로 가장 오래전에 선정된 카테고리를 조회하는 메서드
+     *
+     * <p> 정보가 1개 이상 있는 카테고리만 후보가 되도록 {@code info}를 기준으로 조회하고, 한 번도 선정되지 않은 카테고리도
+     *     포함하기 위해 {@code today_info}를 LEFT JOIN한다. 대상 날짜 이전의 선정 이력만 반영하도록 날짜 조건은 WHERE가 아닌
+     *     JOIN 조건에 둔다. (WHERE에 두면 선정 이력이 없는 카테고리가 제외된다) </p>
+     *
+     * <p> 선정 이력은 선정 방식(관리자 지정·자동 선정)과 관계없이 반영한다. </p>
+     *
+     * <ul>
+     *     <li> 정렬: 마지막 선정일 오름차순(선정 이력이 없으면 가장 먼저), 같으면 무작위 </li>
+     *     <li> 이력 범위: 노출일이 {@code targetDate} 이전인 오늘의 정보 </li>
+     * </ul>
+     *
+     * @param targetDate 선정 대상 날짜
+     * @return 가장 오래전에 선정된 카테고리, 정보가 하나도 없으면 빈 값
+     */
+    @Override
+    public Optional<InfoCategory> findLeastRecentlySelectedCategory(LocalDate targetDate) {
+        InfoCategory category = jpaQueryFactory
+                .select(info.category)
+                .from(info)
+                .leftJoin(todayInfo)
+                .on(
+                        todayInfo.infoId.eq(info.id),
+                        todayInfo.displayDate.lt(targetDate)
+                )
+                .groupBy(info.category)
+                .orderBy(todayInfo.displayDate.max().asc().nullsFirst(), RANDOM.asc())
+                .fetchFirst();
+        
+        return Optional.ofNullable(category);
+    }
+    
+    /**
+     * 카테고리 안에서 오늘의 정보로 가장 오래전에 선정된 정보의 ID를 조회하는 메서드
+     *
+     * <p> 한 번도 선정되지 않은 정보도 포함하기 위해 {@code today_info}를 LEFT JOIN하고, 대상 날짜 이전의 선정 이력만
+     *     반영하도록 날짜 조건은 JOIN 조건에 둔다. 선정 이력은 선정 방식(관리자 지정·자동 선정)과 관계없이 반영한다. </p>
+     *
+     * <ul>
+     *     <li> 정렬: 마지막 선정일 오름차순(선정 이력이 없으면 가장 먼저), 같으면 무작위 </li>
+     *     <li> 이력 범위: 노출일이 {@code targetDate} 이전인 오늘의 정보 </li>
+     * </ul>
+     *
+     * @param category   정보 카테고리
+     * @param targetDate 선정 대상 날짜
+     * @return 가장 오래전에 선정된 정보 ID, 카테고리에 정보가 없으면 빈 값
+     */
+    @Override
+    public Optional<Long> findLeastRecentlySelectedId(InfoCategory category, LocalDate targetDate) {
+        Long infoId = jpaQueryFactory
+                .select(info.id)
+                .from(info)
+                .leftJoin(todayInfo)
+                .on(
+                        todayInfo.infoId.eq(info.id),
+                        todayInfo.displayDate.lt(targetDate)
+                )
+                .where(info.category.eq(category))
+                .groupBy(info.id)
+                .orderBy(todayInfo.displayDate.max().asc().nullsFirst(), RANDOM.asc())
+                .fetchFirst();
+        
+        return Optional.ofNullable(infoId);
     }
     
     /**
