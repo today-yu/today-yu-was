@@ -18,6 +18,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.BDDMockito.given;
 
@@ -64,5 +65,31 @@ class JpaTodayInfoAdapterTest {
 
         // then
         assertTrue(result.isEmpty());
+    }
+
+    @Test
+    @DisplayName("노출일의 오늘의 정보가 있으면 true를 반환한다")
+    void existsByDisplayDate() {
+        // given
+        given(todayInfoRepository.existsByDisplayDate(DISPLAY_DATE)).willReturn(true);
+
+        // when
+        boolean result = todayInfoAdapter.existsByDisplayDate(DISPLAY_DATE);
+
+        // then
+        assertTrue(result);
+    }
+
+    @Test
+    @DisplayName("노출일의 오늘의 정보가 없으면 false를 반환한다")
+    void existsByDisplayDateWithoutTodayInfo() {
+        // given
+        given(todayInfoRepository.existsByDisplayDate(DISPLAY_DATE)).willReturn(false);
+
+        // when
+        boolean result = todayInfoAdapter.existsByDisplayDate(DISPLAY_DATE);
+
+        // then
+        assertFalse(result);
     }
 }
