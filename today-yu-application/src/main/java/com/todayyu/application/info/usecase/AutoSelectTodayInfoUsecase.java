@@ -1,7 +1,7 @@
 package com.todayyu.application.info.usecase;
 
 import com.todayyu.application.common.annotation.Usecase;
-import com.todayyu.application.info.dto.command.SelectTodayInfoCommand;
+import com.todayyu.application.info.dto.command.AutoSelectTodayInfoCommand;
 import com.todayyu.application.info.port.read.ReadInfoPort;
 import com.todayyu.application.info.port.read.ReadTodayInfoPort;
 import com.todayyu.application.info.port.save.SaveTodayInfoPort;
@@ -41,7 +41,7 @@ public class AutoSelectTodayInfoUsecase {
      * @param command '오늘의 정보' 자동 선정 요청 DTO
      */
     @Transactional
-    public void select(SelectTodayInfoCommand command) {
+    public void select(AutoSelectTodayInfoCommand command) {
         LocalDate targetDate = command.targetDate();
         
         if (readTodayInfoPort.existsByDisplayDate(targetDate)) {

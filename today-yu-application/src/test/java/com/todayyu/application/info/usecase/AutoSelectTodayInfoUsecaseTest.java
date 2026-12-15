@@ -1,6 +1,6 @@
 package com.todayyu.application.info.usecase;
 
-import com.todayyu.application.info.dto.command.SelectTodayInfoCommand;
+import com.todayyu.application.info.dto.command.AutoSelectTodayInfoCommand;
 import com.todayyu.application.info.port.read.ReadInfoPort;
 import com.todayyu.application.info.port.read.ReadTodayInfoPort;
 import com.todayyu.application.info.port.save.SaveTodayInfoPort;
@@ -30,7 +30,7 @@ import static org.mockito.Mockito.never;
 @ExtendWith(MockitoExtension.class)
 class AutoSelectTodayInfoUsecaseTest {
     private static final LocalDate TARGET_DATE = LocalDate.of(2026, 12, 16);
-    private static final SelectTodayInfoCommand COMMAND = new SelectTodayInfoCommand(TARGET_DATE);
+    private static final AutoSelectTodayInfoCommand COMMAND = new AutoSelectTodayInfoCommand(TARGET_DATE);
     private static final InfoCategory CATEGORY = InfoCategory.CAREER;
     private static final InfoId INFO_ID = new InfoId(7L);
 
